@@ -2,7 +2,7 @@
 
 # kitt-ios-device
 
-**给 AI 用的 iOS 真机连接、浏览与截图一体化 Skill：从零体检连机、自动保活 WDA 8100，到打开 App、点按滑屏与批量截图留证，开箱即用。**
+**给 AI 用的 iPhone 真机助手 Skill：帮 AI 检查手机连接、打开任意 App、点按钮滑屏幕并截图，直接发一句话就能用。**
 
 [![Version](https://img.shields.io/badge/version-v1.0.0-1d4ed8?style=flat-square)](./SKILL.md)
 [![Runtime](https://img.shields.io/badge/python-%E2%89%A53.9-0f2a52?style=flat-square)](./scripts/ios_device.py)
@@ -11,134 +11,100 @@
 
 </div>
 
-> **使用前提（必读）**
-> - **先跑 `doctor` 做兼容性体检，再决定要不要装 Xcode**：本工具会自动比对本机架构（Intel / Apple Silicon）、macOS 版本与真机 iOS 版本；**不兼容时请勿盲目下载 10GB+ 的旧版 Xcode**。
-> - **三种务实用法**：1) 本机架构/系统兼容 → 按清单装完整版 Xcode 编译签名；2) 本机不兼容但手机已装未过期 WDA → 用经实测免 `sudo` 的 `go-ios` 方案直接唤醒；3) 零配置共享 → 通过 `--wda-url` 连团队已有 Xcode 的 Mac（Windows / Linux 也适用）。
-> - 免费个人 Apple ID 证书每 **7 天**过期一次，续签仍需在兼容 Xcode 的 Mac 上重新 `Product → Test`。
+---
+
+想让 AI 帮你连上 iPhone 真机、打开 App 看界面截图，平时最头疼的不是点屏幕，而是前面那堆环境准备：不知道自己电脑能不能装 Xcode、连上两台手机怕点错、断一下线又要从头排查。
+
+现在简单多了：**把手机插上电脑、装好这个 Skill、直接跟 AI 说一句话**。它会先帮你查这台电脑和手机配不配，能连就帮你连上打开 App 截图；要是老 Mac 或系统版本不合适，也会直接给你更省事的办法，不让你白下十几个 G 的大软件。
 
 ---
 
-以前用 AI 测 iPhone 真机，往往要装两个工具、来回踩三类坑：连接端查不清是 Xcode / 签名 / 转发哪个环节卡住；操作端一遇到端口掉线或会话过期就直接报错中断；新手还得自己理解 `ios_connect` 与 `ios_browse` 怎么串联。
+## 怎么用
 
-这个 Skill 的做法很简单：**把真机体检、端口转发保活、会话自愈、元素定位、滑屏截图与 JSON 批量计划合进一个零依赖 Python 标准库脚本（`ios_device.py`）**。全程直连本地 `8100`（并自动绕过本机代理避免误拦截），操作前可自动拉起转发，异常直接返回中文原因与恢复指引。
+不用自己敲命令，直接复制下面任意一段发给 AI 就行（支持 Antigravity / Claude Code / Codex）：
+
+**第一次用：装好并查一下能不能连**
+
+```text
+帮我装一下这个 Skill：
+https://github.com/kittstatham/kitt-ios-device
+装完先帮我查一下这台电脑和插着的 iPhone 能不能连上，
+不行的话直接告诉我最省事的处理办法。
+```
+
+**日常用：打开某个 App，点进去滑屏截图**
+
+```text
+用 kitt-ios-device 打开我手机上的系统设置，
+点进「通用」，往下滑一下，再截张图给我。
+```
+
+**连续逛几个页面，把截图打包整理好**
+
+```text
+用 kitt-ios-device 依次打开目标 App 的几个主要标签页，
+每页截一张图，最后把截图和结果清单发我。
+```
 
 ---
 
-## 能解决什么问题
+## 它能帮你做什么
 
-- **装一个就跑完全链路**：同时覆盖「连得上」（`doctor / ensure / status`）和「操作得了」（`open / source / tap / swipe / screenshot / run-plan`），推广给同事零心智负担。
-- **先体检评估、不盲目劝装**：`doctor` 严格只读检查宿主机架构/macOS/Xcode 与真机 iOS 兼容性、已装 WDA 状态、USB 优先选机与转发冲突；遇 Intel Mac + 高版本 iOS 等不兼容场景直接给出务实替代方案。
-- **标签优先、小屏兼容、会话自愈**：先读无障碍树再按 `label`/`name` 定位中心点，`--prefer-bottom` 按屏幕高度比例适配各尺寸 iPhone，会话失效自动重建重试一次。
-- **零外部依赖、安全边界清晰**：仅使用 Python 3 标准库，默认只读体检与只读浏览，不接触密码、验证码或签名私钥，批量巡检输出高清 PNG 与 `manifest.json` 回执。
+- **先查再装，不走弯路**：先看你的电脑是 Intel 还是 M 芯片、系统版本是多少、手机是什么系统，不兼容就直接拦住，不劝你硬装用不了的旧版 Xcode。
+- **插两台也不怕点错**：优先认 USB 线插着的那台，而且一旦锁定就不再乱跳到别的手机。
+- **看着文字点按钮**：先读屏幕上的真实按钮名字再点，大屏小屏都不容易点偏；中间偶尔断线也会先尝试帮你连回来。
+- **只看不乱动**：主要用来浏览页面、查问题和截图留证，不会碰你的密码、验证码或付款操作。
 
 ---
 
-## 工作流程
+## 大概怎么跑起来的
 
 ```mermaid
 flowchart LR
-    A["USB 连接 iPhone<br/>(或共享 --wda-url)"] --> B["全链路体检<br/>doctor"]
-    B --> C{"WDA 就绪?"}
-    C -->|"否"| D["自动保活 / 排查<br/>ensure"]
-    D --> E{"拉通成功?"}
-    E -->|"否"| F["返回阻塞码与中文指引"]
-    C -->|"是"| G["打开 App 与读元素树<br/>open / source"]
-    E -->|"是"| G
-    G --> H["点按滑屏或批量计划<br/>tap / swipe / run-plan"]
-    H --> I["落盘 PNG 与 manifest.json"]
+    A["插上 iPhone"] --> B["先查电脑能不能用"]
+    B --> C["连上手机"]
+    C --> D["打开 App 点按滑屏"]
+    D --> E["截图发给你"]
 ```
 
 ---
 
-## 支持命令
+## 用之前知道这 3 件事
 
-### 连机体检与保活
-
-| 命令 | 适用场景 | 核心行为 |
-|---|---|---|
-| `doctor` / `doctor --json` | 首次接入、异常排查 | 一站式检查 Python、平台、Xcode/签名/`go-ios`/USB/转发、WDA 与真机会话；默认输出新手可读中文摘要 |
-| `ensure` / `ensure --json` | 任务前拉通转发通道 | 未就绪时自动拉起 `ios forward 8100 8100 --udid=<UDID>` 并循环探活，失败透出阻塞码与日志尾部 |
-| `status` | 快速确认通道存活 | 只读探测 `/status` 并返回是否 ready |
-
-### 应用浏览与截图
-
-| 命令 | 适用场景 | 核心行为 |
-|---|---|---|
-| `open` | 拉起或切换目标 App | 按 `--bundle-id` 激活已安装的 iOS App |
-| `source` | 查看页面结构与可点文字 | 读取当前界面无障碍树，`--summary` 提取去重标签列表 |
-| `tap` | 点击按钮、Tab 或指定位置 | 优先按 `--label` 定位中心点（`--prefer-bottom` 适配各尺寸底部栏），也支持 `--x` / `--y` |
-| `swipe` | 列表翻页或横向切屏 | 按真机窗口尺寸比例平滑滑动（`up / down / left / right`） |
-| `screenshot` | 页面留证与视觉验收 | 抓取当前全屏高清 PNG 截图保存到指定路径 |
-| `run-plan` | 固定多页巡检与回归采样 | 按 JSON 步骤顺序执行（含 `ensure`）并输出汇总回执 `manifest.json` |
-
-常用顶层参数：`--wda-url`（连接远端共享测试机）、`--udid`、`--developer-dir`、`--auto-ensure` / `--no-auto-ensure`。计划格式见 [references/plan-schema.md](./references/plan-schema.md)。
+1. **老款 Intel Mac 或 Windows 同事也能用上**
+   - 只有需要在这台电脑上「第一次往手机装工具 / 过期重签」时，才要求较新的 Mac 和匹配的 Xcode。
+   - 手机里以前装过且没过期的话，可以直接叫醒继续用；要是用 Windows 或老 Mac，连团队里已经配好的那台共用 Mac 就行。
+2. **免费 Apple ID 每 7 天要续一次**
+   - 用个人免费账号签名的手机助手，每 7 天会过期一次，到时间在兼容的 Mac 上点一次运行就能续上。
+3. **第一次配环境看这两份**
+   - 从零开始一步步弄：点 [从零准备清单](./references/setup.md)
+   - 中途卡住了想查原因：点 [常见问题](./references/troubleshooting.md)
 
 ---
 
-## 新手 0→1 准备与团队推广注意
-
-- **首次单机配置**：按 [references/setup.md](./references/setup.md) 完成 Xcode、Node.js/`go-ios`、`WebDriverAgent` 签名（免费个人账号需改 `Bundle ID`）与手机开发者模式/UI 自动化开关，通常 15～30 分钟跑通。
-- **团队共享模式**：若不想每位同事都配 Xcode，可由一台公用 Mac 挂载真机并提供 WDA 服务，同事在任意系统通过 `--wda-url http://<测试机IP>:8100` 直接使用浏览与截图能力。
-- **合规提醒**：在公司电脑或部门共用测试机上登录 Apple ID / 安装自签 `WebDriverAgentRunner` 前，请先确认符合公司终端安全与 MDM 策略；勿在群聊分享含个人 Team 信息的配置。
-- **先体检再操作**：新手上手第一句话建议直接让 AI 跑一次 `doctor`，看到「就绪」后再执行打开 App 和截图。
-
----
-
-## 安装与使用
-
-无需手动敲命令，直接复制下面任意一段发给 AI 即可（支持 Antigravity / Claude Code / Codex；先运行 `doctor` 评估兼容性，按结果选择「免 Xcode 唤醒」「共享测试机」或「兼容 Mac 安装 Xcode」）：
-
-**首次安装并体检当前环境**
-
-```text
-请帮我安装 Skill：
-https://github.com/kittstatham/kitt-ios-device
-装好后先做一次只读 iPhone 真机全链路体检，
-结合本机架构、系统与真机 iOS 版本给我务实建议，
-不要盲目让我装不兼容的 Xcode。
-```
-
-**打开 App、按文字点按并截图**
-
-```text
-用 kitt-ios-device 确保真机 WDA 就绪，
-打开系统设置并先读取当前页面标签，
-点进「通用」页面后滑屏并截图发给我。
-```
-
-**按 JSON 计划批量巡检并出清单**
-
-```text
-用 kitt-ios-device 写一份浏览计划，
-先保活 WDA 再依次访问目标 App 核心页面，
-跑完后把截图和 manifest.json 清单发我。
-```
-
----
-
-## 目录结构
+## 里面有什么文件
 
 ```text
 kitt-ios-device/
-├── SKILL.md                       # Skill 主入口：引导规则、9 个命令速查与安全边界
-├── README.md                      # 能力说明、工作流程与安装使用指南
-├── LICENSE                        # MIT 许可
-├── .gitignore                     # 排除缓存、截图与临时清单文件
+├── SKILL.md                       # 给 AI 看的使用说明和规矩
+├── README.md                      # 你正在看的入门介绍
+├── LICENSE                        # 开源许可（MIT）
+├── .gitignore                     # 提交时忽略的临时文件
 ├── scripts/
-│   └── ios_device.py              # 零依赖单入口脚本（体检/保活/浏览/截图/计划）
+│   └── ios_device.py              # 真正干活的小脚本（不用装别的包）
 └── references/
-    ├── setup.md                   # 首次 0→1 准备清单（Xcode / go-ios / WDA / 端到端验通）
-    ├── troubleshooting.md         # 签名、钥匙串、锁屏、代理与小屏适配排障手册
-    └── plan-schema.md             # run-plan 的 JSON 浏览计划字段规范
+    ├── setup.md                   # 第一次从零准备清单
+    ├── troubleshooting.md         # 常见卡住的原因和解决办法
+    └── plan-schema.md             # 批量截图计划怎么写
 ```
 
 ---
 
 ## 什么时候不用它
 
-- 只需要驱动 iOS 模拟器（Simulator），不涉及 USB 真机与 WDA 链路时
-- 目标设备是 Android 手机（请直接使用 `adb` 或对应 Android 自动化工具）时
-- 需要自动输入账号密码、短信验证码，或触发支付、下单、转账、删除等高风险不可逆操作时
+- 你只想在电脑模拟器里调试，不碰真机 iPhone 的时候
+- 手机是安卓机（安卓走另一套工具）的时候
+- 需要自动输密码、收验证码、转账下单或删除重要东西的时候
 
 ---
 
